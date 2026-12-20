@@ -1,0 +1,19 @@
+{
+  "seed": 42,
+  "validation_start": "2009-09-20 13:00:00",
+  "test_start": "2010-04-24 17:00:00",
+  "target": "target_kwh",
+  "feature_count": 34,
+  "counts": {
+    "train": 22818,
+    "validation": 4826,
+    "test": 4805
+  },
+  "quality_counts": {
+    "raw_rows": 2075259,
+    "conflicting_timestamp_rows": 0,
+    "clean_unique_rows": 2075259,
+    "hourly_slots": 34589,
+    "complete_hours": 34085
+  }
+}

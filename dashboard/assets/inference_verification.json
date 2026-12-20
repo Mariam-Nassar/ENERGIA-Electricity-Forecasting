@@ -1,0 +1,10 @@
+{
+  "rows_verified": 4805,
+  "maximum_prediction_difference_kwh": 3.518218996134692e-07,
+  "max_absolute_tolerance_kwh": 2e-06,
+  "relative_tolerance": 1e-06,
+  "historical_example_target": "2010-04-24 17:00:00",
+  "historical_example_expected_kwh": 0.7070325,
+  "original_model_sha256": "8c98a73825a3ab17c7d45d04fe9d17869b8b1a02d28af93cd8852728599a7352",
+  "original_scaler_sha256": "9d25c727adca92364ee2a55e02757fac0feb18be636b2a974422afdff8565acd"
+}

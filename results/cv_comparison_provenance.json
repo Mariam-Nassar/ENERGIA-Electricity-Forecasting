@@ -1,0 +1,22 @@
+{
+  "tensorflow": "2.22.0",
+  "numpy": "2.3.5",
+  "seed": 42,
+  "development_rows": 27644,
+  "config": {
+    "model": "Dropout",
+    "widths": [
+      64,
+      32
+    ],
+    "dropout": 0.2,
+    "early_stopping": false,
+    "epochs_for_final_refit": 40,
+    "learning_rate": 0.01,
+    "batch_size": 64,
+    "selection_metric": "validation RMSE",
+    "selection_before_test": true
+  },
+  "test_used": false,
+  "fit_protocol": "all training fold rows; identical architecture; fixed epochs; fold-local scaler; shuffled minibatches; no early stopping"
+}

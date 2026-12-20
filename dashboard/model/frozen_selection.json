@@ -1,0 +1,14 @@
+{
+  "model": "Dropout",
+  "widths": [
+    64,
+    32
+  ],
+  "dropout": 0.2,
+  "early_stopping": false,
+  "epochs_for_final_refit": 40,
+  "learning_rate": 0.01,
+  "batch_size": 64,
+  "selection_metric": "validation RMSE",
+  "selection_before_test": true
+}

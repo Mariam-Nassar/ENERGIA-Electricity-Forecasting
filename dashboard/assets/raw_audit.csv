@@ -1,0 +1,11 @@
+,dtype,missing,missing_pct
+Date,object,0,0.0
+Time,object,0,0.0
+Global_active_power,float64,25979,1.2518437457686005
+Global_reactive_power,float64,25979,1.2518437457686005
+Voltage,float64,25979,1.2518437457686005
+Global_intensity,float64,25979,1.2518437457686005
+Sub_metering_1,float64,25979,1.2518437457686005
+Sub_metering_2,float64,25979,1.2518437457686005
+Sub_metering_3,float64,25979,1.2518437457686005
+timestamp,datetime64[ns],0,0.0

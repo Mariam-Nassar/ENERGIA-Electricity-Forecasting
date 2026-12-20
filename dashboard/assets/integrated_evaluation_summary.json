@@ -1,0 +1,27 @@
+{
+  "frozen_config": {
+    "model": "Dropout",
+    "widths": [
+      64,
+      32
+    ],
+    "dropout": 0.2,
+    "early_stopping": false,
+    "epochs_for_final_refit": 40,
+    "learning_rate": 0.01,
+    "batch_size": 64,
+    "selection_metric": "validation RMSE",
+    "selection_before_test": true
+  },
+  "test_samples": 4805,
+  "peak_threshold_kwh": 2.40368,
+  "original_strict_all_metric_match": false,
+  "DNN_metrics_match": true,
+  "max_metric_difference": 1.0360356013539018e-05,
+  "rmse_improvement_vs_linear_percent": 4.078389977031827,
+  "ordinary_kfold_future_training_folds": 4,
+  "temporal_future_training_folds": 0,
+  "new_cv_is_descriptive": true,
+  "test_used_in_new_cv": false,
+  "tensorflow_version": "2.22.0"
+}
