@@ -4,10 +4,15 @@ test_demo (test_dashboard.InferenceTests.test_demo) ... ok
 test_features (test_dashboard.InferenceTests.test_features) ... ok
 test_order (test_dashboard.InferenceTests.test_order) ... ok
 test_saved_predictions (test_dashboard.InferenceTests.test_saved_predictions) ... ok
-test_all_pages (test_dashboard.PageTests.test_all_pages) ... 2026-12-20 12:47:19.677 WARNING streamlit.runtime.scriptrunner_utils.script_run_context: Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+test_second_historical_demo (test_dashboard.InferenceTests.test_second_historical_demo) ... ok
+test_all_pages (test_dashboard.PageTests.test_all_pages) ... 2026-12-20 14:42:35.567 WARNING streamlit.runtime.scriptrunner_utils.script_run_context: Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+ok
+test_charts_do_not_require_webgl (test_dashboard.PageTests.test_charts_do_not_require_webgl) ... 2026-12-20 14:42:37.308 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+ok
+test_upload_and_validation (test_dashboard.PageTests.test_upload_and_validation) ... 2026-12-20 14:42:38.382 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
 ok
 
 ----------------------------------------------------------------------
-Ran 7 tests in 1.816s
+Ran 10 tests in 3.588s
 
 OK

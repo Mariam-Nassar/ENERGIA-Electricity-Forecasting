@@ -9,7 +9,7 @@ import plotly.graph_objects as go
 import plotly.express as px
 import streamlit as st
 
-from inference import FrozenModel, forecast
+from inference import FrozenModel, forecast, prepare_history
 
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "assets"
@@ -39,7 +39,9 @@ h3 {font-size:1.06rem!important;letter-spacing:-.015em;}
 [data-testid="stMetric"] {background:#fff;border:1px solid #E0E7EA; border-radius:14px; padding:19px 19px 17px; min-height:118px;}
 [data-testid="stMetricValue"] {font-size:1.9rem;color:#143A3C; font-weight:700; letter-spacing:-.04em;}
 [data-testid="stMetricLabel"] {font-weight:550;color:#566C79;}
-[data-testid="stCaptionContainer"] {color:#667989;}
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {color:#455D6B!important;opacity:1!important;}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"], [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {color:#BDD3D7!important;}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {color:#BDD3D7!important;}
 [data-testid="stVerticalBlockBorderWrapper"] {background:#fff; border-color:#E0E7EA!important; border-radius:14px!important;}
 [data-testid="stTabs"] [role="tablist"] {gap:.9rem;}
 [data-testid="stTabs"] button {font-weight:600;}
@@ -52,7 +54,8 @@ h3 {font-size:1.06rem!important;letter-spacing:-.015em;}
 .energia-hero .number {font-size:2.6rem;font-weight:700;letter-spacing:-.045em;margin:8px 0 2px;line-height:1.15;}
 .energia-hero .unit {font-size:1rem;font-weight:500;color:#C4E4DE;margin-left:4px;}
 .energia-hero .detail {color:#CFE5E4;font-size:.9rem;}
-@media(max-width:800px) {.block-container {padding:1.5rem 1rem 2.5rem;}.energia-hero{padding:18px;}h1{font-size:1.7rem!important;}}
+@media(max-width:800px) {.block-container {padding:1.5rem 1rem 2.5rem;}.energia-hero{padding:18px;}h1{font-size:1.7rem!important;}[data-testid="stMetricValue"] {font-size:1.5rem;}}
+@media(prefers-reduced-motion:reduce) {* {scroll-behavior:auto!important;}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -186,23 +189,32 @@ def overview():
     st.caption("Source: UCI household electricity consumption data · France, 2006–2010. Historical evaluation, not a prediction for every household.")
 
 def prediction():
-    section("Forecast","Estimate the next hour of energy consumption using your readings.")
+    section("Forecast","Estimate the next hour of household energy use from completed hourly readings.")
     sample, label=demo_data()
     with st.container(border=True):
+        left,right=st.columns([1.5,1],gap="medium")
+        with left:
+            st.subheader("Your consumption history")
+            st.caption("Provide 24 consecutive, completed hourly energy readings in kWh. Use local hour-start timestamps.")
+        with right:
+            if exists("demo_upload_hourly.csv"):
+                st.download_button("Download historical demo CSV",(ASSETS/"demo_upload_hourly.csv").read_bytes(),
+                    "energia_demo_readings.csv","text/csv",width="stretch",on_click="ignore")
+                st.caption("Real UCI readings from a different date than the built-in example.")
         source=st.radio("Input source",[label,"Upload CSV / Excel","Enter 24 readings"],horizontal=True)
         if source==label:
             raw=sample.copy()
             st.caption("Demonstration readings only. The forecast is not a live meter value.")
         elif source=="Upload CSV / Excel":
             file=st.file_uploader("Upload hourly energy readings",type=["csv","xlsx"])
-            st.download_button("Download CSV template",sample.to_csv(index=False).encode(),"energia_hourly_template.csv","text/csv")
-            st.caption("Columns: timestamp, consumption_kwh. Provide at least 24 consecutive completed hourly readings in kWh, with local hour-start timestamps.")
+            st.caption("Required columns: timestamp, consumption_kwh. Files with earlier history are accepted; the newest 24 complete hours are used.")
             if file is None:
+                st.download_button("Download CSV template",sample.to_csv(index=False).encode(),"energia_hourly_template.csv","text/csv",on_click="ignore")
                 return
             try:
                 raw=pd.read_csv(file) if file.name.lower().endswith(".csv") else pd.read_excel(file,engine="openpyxl")
-            except Exception as exc:
-                st.error(f"Unable to read the file: {exc}")
+            except Exception:
+                st.error("This file could not be read. Check that it is a valid CSV or XLSX file and try again.")
                 return
         else:
             initial=pd.to_datetime(sample.timestamp.iloc[-1])
@@ -213,28 +225,54 @@ def prediction():
             raw=st.data_editor(pd.DataFrame({"timestamp":dates,"consumption_kwh":sample.consumption_kwh.tolist()}),
                 disabled=["timestamp"],column_config={"consumption_kwh":st.column_config.NumberColumn("Observed energy (kWh)",min_value=0.0,format="%.4f")},
                 hide_index=True,width="stretch")
+        try:
+            validated=prepare_history(raw)
+        except (ValueError,TypeError,OverflowError) as exc:
+            st.error(f"Input not ready: {exc}")
+            st.caption(f"Rows received: {len(raw):,}. Correct your readings before forecasting.")
+            return
+        next_hour=validated.timestamp.iloc[-1]+pd.Timedelta(hours=1)
+        st.success(f"Ready to forecast · {len(raw):,} rows received · 24 consecutive hourly readings verified")
+        st.caption(f"Input window: {validated.timestamp.iloc[0]:%d %b %Y %H:%M} to {validated.timestamp.iloc[-1]:%d %b %Y %H:%M} (hour starts).")
+        st.caption(f"Forecast interval: {next_hour:%d %b %Y %H:%M} to {next_hour+pd.Timedelta(hours=1):%d %b %Y %H:%M}.")
         if source!="Enter 24 readings":
-            st.dataframe(raw.tail(24),hide_index=True,width="stretch",height=250,
+            st.dataframe(validated,hide_index=True,width="stretch",height=200,
                 column_config={"consumption_kwh":st.column_config.NumberColumn("Observed energy (kWh)",format="%.4f")})
         run=st.button("Predict next hour",type="primary",width="stretch")
     if run:
         try:
-            date,value,history=forecast(raw,load_model())
+            with st.spinner("Running the frozen neural network…"):
+                date,value,history=forecast(validated,load_model())
+            if not np.isfinite(value):
+                raise ValueError("The model returned a non-finite estimate. Check the input scale and units.")
         except (ValueError,TypeError,OverflowError) as exc:
             st.error(str(exc))
             return
-        st.subheader(f"Forecast · {date:%d %b %Y, %H:%M}–{date+pd.Timedelta(hours=1):%H:%M}")
+        end=date+pd.Timedelta(hours=1)
+        st.subheader(f"Forecast · {date:%d %b %Y, %H:%M}")
+        st.caption(f"Predicted interval: {date:%d %b %Y %H:%M} – {end:%d %b %Y %H:%M}")
         last=float(history.consumption_kwh.iloc[-1])
+        mean=float(history.consumption_kwh.mean())
         kpis([("Predicted energy",f"{value:.4f} kWh","Raw point forecast."),("Last observed hour",f"{last:.4f} kWh",None),
-              ("24-hour mean",f"{history.consumption_kwh.mean():.3f} kWh",None)])
+              ("24-hour mean",f"{mean:.3f} kWh",None)])
         if value < 0:
             st.warning("The model returned a negative raw estimate. It is not physically valid and has not been silently clipped.")
+        else:
+            delta=value-last
+            direction="higher than" if delta>0 else "lower than" if delta<0 else "equal to"
+            description=f"The next-hour estimate is {abs(delta):.4f} kWh {direction} the last observed hour." if delta else "The estimate equals the last observed hour."
+            if last>0 and delta:
+                description+=f" ({abs(delta/last)*100:.1f}% difference.)"
+            st.info(description+" This is a forecast comparison, not measured savings.")
         with st.container(border=True):
             fig=go.Figure()
             fig.add_scatter(x=history.timestamp,y=history.consumption_kwh,name="Observed",mode="lines+markers",line=dict(color=BLUE,width=2))
             fig.add_scatter(x=[history.timestamp.iloc[-1],date],y=[last,value],name="Forecast",mode="lines+markers",line=dict(color=TEAL,width=3,dash="dash"))
             plot(fig,y_title="Energy (kWh)",height=350)
-            download(pd.DataFrame({"timestamp":[date],"prediction_kwh":[value]}),"energia_forecast.csv","Download forecast")
+            exported=pd.DataFrame({"timestamp":[date],"interval_end":[end],"prediction_kwh":[value],
+                "last_observed_kwh":[last],"history_mean_kwh":[mean],"history_start":[history.timestamp.iloc[0]],
+                "history_end":[history.timestamp.iloc[-1]],"model":["Frozen Dense DNN"]})
+            st.download_button("Download forecast",exported.to_csv(index=False).encode(),"energia_forecast.csv","text/csv",on_click="ignore")
         st.caption("One-hour point estimate. The model has not been validated for your household and does not supply a prediction interval.")
 
 def consumption():
@@ -253,7 +291,7 @@ def consumption():
             period=st.date_input("Date range",(daily.timestamp.min().date(),daily.timestamp.max().date()),
                  min_value=daily.timestamp.min().date(),max_value=daily.timestamp.max().date())
             filtered=daily[daily.timestamp.dt.date.between(period[0],period[1])] if isinstance(period,(tuple,list)) and len(period)==2 else daily
-            plot(px.line(filtered,x="timestamp",y="Mean kWh",color_discrete_sequence=[TEAL]),y_title="Mean kWh",height=340)
+            plot(px.line(filtered,x="timestamp",y="Mean kWh",render_mode="svg",color_discrete_sequence=[TEAL]),y_title="Mean kWh",height=340)
             st.caption("Development observations only; incomplete days are not treated as zero.")
         a,b=st.columns(2,gap="large")
         with a:
@@ -300,7 +338,7 @@ def performance():
         with a:
             with st.container(border=True):
                 st.subheader("Observed vs predicted")
-                fig=px.scatter(frame,x="actual_kwh",y="prediction_kwh",opacity=.3,color_discrete_sequence=[TEAL])
+                fig=px.scatter(frame,x="actual_kwh",y="prediction_kwh",render_mode="svg",opacity=.3,color_discrete_sequence=[TEAL])
                 lo=min(frame.actual_kwh.min(),frame.prediction_kwh.min()); hi=max(frame.actual_kwh.max(),frame.prediction_kwh.max())
                 fig.add_scatter(x=[lo,hi],y=[lo,hi],name="Perfect forecast",line=dict(color=GOLD,dash="dash"))
                 plot(fig,x_title="Observed (kWh)",y_title="Predicted (kWh)")
@@ -357,7 +395,7 @@ def experiments():
             folds=table("cv_comparison_folds.csv")
             summary_cv=folds.groupby("strategy").agg(mean_MAE=("MAE","mean"),mean_RMSE=("RMSE","mean"),mean_R2=("R2","mean"),future_folds=("future_train_rows",lambda x:int((x>0).sum())))
             show_table(summary_cv)
-            fig=px.line(folds,x="fold",y="RMSE",color="strategy",markers=True,color_discrete_sequence=[GOLD,TEAL])
+            fig=px.line(folds,x="fold",y="RMSE",color="strategy",markers=True,render_mode="svg",color_discrete_sequence=[GOLD,TEAL])
             plot(fig,y_title="Validation RMSE (kWh)",x_title="Fold")
             chart_image("cv_split_comparison.png","Training and validation periods for both strategies.")
             st.caption("Ordinary K-Fold trains on future samples in four of five folds; TimeSeriesSplit does so in none. Different fold dates and training sizes make scores descriptive, not directly comparable causal estimates. No test observations were used in this comparison.")
@@ -366,7 +404,7 @@ def experiments():
                 download(folds,"cv_folds.csv","Download CV results")
         else:
             cv=table("cross_validation.csv")
-            plot(px.line(cv,x="fold",y="RMSE",markers=True,color_discrete_sequence=[TEAL]),y_title="Validation RMSE (kWh)")
+            plot(px.line(cv,x="fold",y="RMSE",markers=True,render_mode="svg",color_discrete_sequence=[TEAL]),y_title="Validation RMSE (kWh)")
             show_table(cv)
         st.caption("Temporal validation is the appropriate information flow for forward forecasting. The original frozen model is unchanged.")
     with e:

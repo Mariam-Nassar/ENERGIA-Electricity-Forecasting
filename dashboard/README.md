@@ -32,6 +32,8 @@ Open http://localhost:8501. No GPU, TensorFlow, API key or external dataset down
 
 ## Forecast input
 
+The Forecast page checks the complete input window before enabling inference. It shows the exact target interval and provides a downloadable second historical demo (`assets/demo_upload_hourly.csv`, 24 completed UCI-derived development hours on 12 March 2009). Uploading that sample produces approximately 0.3471 kWh for 13 March 2009 at 00:00. This is a demonstration, not a held-out evaluation. The exported forecast includes the interval, model and history summary. Plotly line and scatter charts explicitly use SVG rendering for browsers without WebGL.
+
 Use columns `timestamp` and `consumption_kwh`. Provide at least 24 completed, consecutive hourly readings with local hour-start timestamps and nonnegative finite energy values in kWh. The app rejects gaps in the newest 24 readings, duplicate timestamps, missing and invalid values. It predicts the immediate next hour, not the current hour; it does not convert kW or raw minute records.
 
 The historical example predicts 0.7070 kWh for 24 April 2010 at 17:00. If observation-level data are omitted, the app provides a synthetic demonstration instead. Neither example is a live meter reading. The model does not produce an uncertainty interval or promise accuracy for other households.

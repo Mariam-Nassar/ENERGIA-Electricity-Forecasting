@@ -101,6 +101,10 @@ The notebook retains the preprocessing, feature engineering, models and experime
 
 ## Run the dashboard
 
+[Open the deployed ENERGIA dashboard](https://energia-forecasting.streamlit.app/).
+
+For a live upload demonstration, download [the second genuine historical sample](dashboard/assets/demo_upload_hourly.csv), select Forecast → Upload CSV / Excel, upload it and click Predict next hour. The expected estimate is approximately 0.3471 kWh for 13 March 2009 at 00:00. This is a historical development-data example, not an independent test score or a live reading.
+
 Python 3.12 is recommended. The dashboard uses exported NumPy weights and does not require TensorFlow for inference.
 
 Windows PowerShell, from the repository root:
